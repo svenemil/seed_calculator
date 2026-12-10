@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Seed calculator</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header>
+    <div>
+      <h1 data-i18n="title">Seed calculator</h1>
+      <p class="sub" data-i18n="subtitle"></p>
+    </div>
+    <div class="lang">
+      <button type="button" data-lang="no">NO</button>
+      <button type="button" data-lang="en">EN</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="card formula">
+      <div class="frac">
+        <span class="num">(n × i)<sup>d</sup></span>
+        <span class="den">n × s × (n/2)</span>
+      </div>
+      <span class="op">÷ f</span>
+      <span class="op">=</span>
+      <span class="what" data-i18n="resultLabel"></span>
+    </section>
+
+    <section class="card">
+      <form id="calc-form" autocomplete="off">
+        <label>
+          <span><b>n</b> – <span data-i18n="n"></span></span>
+          <input type="number" name="n" value="65" min="0" step="any" required>
+        </label>
+        <label>
+          <span><b>i</b> – <span data-i18n="i"></span></span>
+          <input type="number" name="i" value="20" min="0" step="any" required>
+        </label>
+        <label>
+          <span><b>d</b> – <span data-i18n="d"></span></span>
+          <input type="number" name="d" value="3" min="0" max="100000" step="1" required>
+        </label>
+        <div class="field">
+          <span><b>f</b> – <span data-i18n="f"></span></span>
+          <div class="chips" id="f-chips"></div>
+          <small data-i18n="fNote"></small>
+        </div>
+        <p class="hint"><b>s</b> = 86 400 (<span data-i18n="s"></span>)</p>
+      </form>
+    </section>
+
+    <section class="card result">
+      <div class="big" id="result-value">–</div>
+      <div class="muted" id="result-years"></div>
+      <div class="error" id="error"></div>
+    </section>
+
+    <section class="card">
+      <h2 data-i18n="chartTitle"></h2>
+      <div id="chart" class="chart"></div>
+      <small class="muted" data-i18n="chartNote"></small>
+    </section>
+
+    <section class="card">
+      <h2 data-i18n="savedTitle"></h2>
+      <form id="save-form" class="save-row" autocomplete="off">
+        <input type="text" name="name" maxlength="100" required data-i18n-placeholder="namePh">
+        <input type="text" name="note" maxlength="1000" data-i18n-placeholder="notePh">
+        <button type="submit" data-i18n="save"></button>
+      </form>
+      <ul id="saved" class="saved"></ul>
+    </section>
+  </main>
+
+  <footer>
+    <span data-i18n="disclaimer"></span> · v0.1.0-alpha
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
