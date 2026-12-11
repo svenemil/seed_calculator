@@ -45,3 +45,9 @@ def test_api_calculate_and_saved_inputs():
         assert items[0]["name"] == "Test"
         assert client.delete(f"/api/inputs/{saved.json()['id']}").status_code == 204
         assert client.get("/api/inputs").json() == []
+
+
+def test_version_is_reported():
+    with TestClient(app) as client:
+        assert client.get("/api/health").json()["versjon"].startswith("Seed calculator ")
+        assert "versjon" in client.get("/api/config").json()

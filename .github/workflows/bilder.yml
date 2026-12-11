@@ -1,0 +1,58 @@
+# Bygger bildet og legger det i ghcr.io (privat, som repoet).
+# Hver endring i main gir to merkelapper: «latest» og «sha-<commit>» (for å gå tilbake).
+# I en PR bygges bildet også, men publiseres ikke: da ser vi før merge at byggingen virker.
+name: Bilder
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  bygg:
+    name: Bygg og publiser ${{ matrix.navn }}
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - navn: seed-calculator-app
+            context: .
+            dockerfile: Dockerfile
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-qemu-action@v4      # arm64 også, f.eks. for en Raspberry Pi
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        if: github.event_name != 'pull_request'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: versjon
+        env:
+          # Via miljøet, ikke rett inn i skriptet: commit-meldingen er tekst fra brukere.
+          MELDING: ${{ github.event.head_commit.message }}
+        run: |
+          pr=$(printf '%s\n' "$MELDING" | head -n 1 | grep -oE 'pull request #[0-9]+' | grep -oE '#[0-9]+' || true)
+          echo "tekst=sha-${GITHUB_SHA::7}${pr:+ · PR $pr} · bygget $(date -u '+%Y-%m-%d %H:%M') UTC" >> "$GITHUB_OUTPUT"
+      - id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/${{ matrix.navn }}
+          tags: |
+            type=raw,value=latest
+            type=sha,prefix=sha-
+      - uses: docker/build-push-action@v7
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          platforms: linux/amd64,linux/arm64
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: SEED_BYGG=${{ steps.versjon.outputs.tekst }}

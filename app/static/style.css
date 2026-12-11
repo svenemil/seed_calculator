@@ -154,3 +154,5 @@ button[type="submit"], .saved button {
 .saved button.ghost { background: transparent; color: var(--text); border-color: var(--border); }
 
 footer { color: var(--muted); font-size: .85rem; padding-bottom: 32px; text-align: center; }
+
+.versjon { font-size: .75rem; opacity: .8; }

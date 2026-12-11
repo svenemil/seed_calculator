@@ -39,45 +39,54 @@ omtrent 10¹⁹⁴⁹ dager. Derfor:
   Det gir ingen overflow.
 - Store tall vises som `9,786 × 10¹⁹⁴⁹`.
 
-## Deploy med Dockge
+## Deploy (hjemmelab / Dockge)
 
-1. Lag en ny stack i Dockge, for eksempel med navnet `seed-calculator`.
-2. Klon repoet inn i stack-mappen (for eksempel `/opt/stacks/seed-calculator`):
-   ```bash
-   cd /opt/stacks
-   git clone -b claude/affectionate-edison-8pdhlh https://github.com/svenemil/seed_calculator.git seed-calculator
-   ```
-   Dockge finner `compose.yaml` automatisk.
-3. Trykk **Deploy** i Dockge. Imaget bygges lokalt. Appen svarer på
-   `http://<host>:8080`.
+Appen kjører som stacken `seed-calculator` i Dockge. Hosten har ikke repoet, bare
+`docker-compose.yml` og `.env`. Bildet `ghcr.io/svenemil/seed-calculator-app` er privat og
+bygges av GitHub Actions ved hver endring i `main`.
 
-Velg en annen port ved å sette `SEED_PORT=9000` i stackens `.env`.
-
-Dataene ligger i Docker-volumet `seed-data`, montert på `/data/seeds.db`.
-De overlever omstart og nybygg.
-
-Oppdatere: kjør `git pull` i stack-mappen, og trykk så **Deploy** (eller kjør `docker compose up -d --build`).
-
-Backup:
-```bash
-docker compose exec seed-calculator python -c "import sqlite3; s=sqlite3.connect('/data/seeds.db'); d=sqlite3.connect('/data/backup.db'); s.backup(d)"
-docker compose cp seed-calculator:/data/backup.db ./seeds-backup.db
 ```
+ PR  →  Tester + Bilder (bygges, publiseres ikke)
+ merge til main  →  Bilder publiseres: latest + sha-<commit>
+ Dockge: Update  →  ny versjon kjører
+```
+
+Steg for steg, med forventet utskrift: **[docs/installasjon.md](docs/installasjon.md)**.
+
+Kort fortalt: logg Dockge inn mot ghcr.io (én gang), lim inn `docker-compose.yml` som stacken
+`seed-calculator`, lim inn `.env.example` som `.env`, og trykk Deploy. Senere oppdateringer: **Update**.
 
 ## Utvikling lokalt
 
 ```bash
 pip install -r requirements-dev.txt
 uvicorn app.main:app --reload       # http://localhost:8000
-pytest
+python -m pytest test               # enhetstester
+./test/integrasjon.sh               # hele stacken i Docker, som Dockge kjører den
 ```
+
+Bygge og kjøre fra koden med Docker:
+```bash
+docker compose -f docker-compose.yml -f docker-compose.bygg.yml up -d --build --wait
+```
+
+## Filer
+
+| Fil | Brukes til |
+|---|---|
+| `docker-compose.yml` | kjøring i Dockge, bare ferdig bilde |
+| `docker-compose.bygg.yml` | utvikling og tester: bygger fra koden |
+| `.env.example` | variablene (`SEED_VERSJON`, `SEED_PORT`), ingen hemmeligheter |
+| `.github/workflows/bilder.yml` | bygger og publiserer bildet (amd64 + arm64) |
+| `.github/workflows/tester.yml` | enhetstester, compose-sjekk, hemmelighetssjekk, integrasjonstest |
+| `test/sjekk_hemmeligheter.py` | finner hemmeligheter i koden og i bildet |
 
 ## API
 
 | Metode | Sti                   | Beskrivelse                                         |
 |--------|-----------------------|-----------------------------------------------------|
-| GET    | `/api/health`         | Helsesjekk (brukes av Docker HEALTHCHECK)           |
-| GET    | `/api/config`         | Konstanter (s, faktorer, maks d)                    |
+| GET    | `/api/health`         | Helsesjekk og versjon (brukes av Docker HEALTHCHECK) |
+| GET    | `/api/config`         | Konstanter (s, faktorer, maks d) og versjon         |
 | POST   | `/api/calculate`      | `{n, i, d, f}` → resultat + serie for grafen        |
 | GET    | `/api/inputs`         | Liste over lagrede input                            |
 | POST   | `/api/inputs`         | `{name, note?, n, i, d, f}` → lagrer                |

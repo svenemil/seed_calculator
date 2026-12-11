@@ -1,0 +1,7 @@
+# Bygger appen fra koden i repoet i stedet for å laste ned det ferdige bildet.
+# Brukes ved utvikling og av testene:
+#   docker compose -f docker-compose.yml -f docker-compose.bygg.yml up -d --build --wait
+services:
+  app:
+    build: .
+    pull_policy: build

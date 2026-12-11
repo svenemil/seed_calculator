@@ -1,0 +1,26 @@
+# Seed calculator: regner ut hvor mange dager med frø du høster
+# (The Karma of Love, Geshe Michael Roach, Q42).
+#
+# Denne filen er alt som trengs for å kjøre seed-calculator: bildet er ferdigbygd.
+# I Dockge: lim inn filen som en ny stack «seed-calculator», legg inn .env
+# (se .env.example), trykk Deploy. Appen svarer på http://<host>:8080
+# Oppdatere: trykk Update (laster ned nyeste bilde og starter på nytt).
+# Uten Dockge: docker compose pull && docker compose up -d --wait
+#
+# Bildet bygges av GitHub Actions ved hver endring i main
+# (.github/workflows/bilder.yml). SEED_VERSJON i .env velger versjon:
+# «latest» (standard) eller en bestemt, f.eks. «sha-0056d62», for å gå tilbake.
+#
+# Utvikling og tester bygger bildet fra koden i stedet:
+#   docker compose -f docker-compose.yml -f docker-compose.bygg.yml up -d --build --wait
+services:
+  app:
+    image: ghcr.io/svenemil/seed-calculator-app:${SEED_VERSJON:-latest}
+    restart: unless-stopped
+    ports:
+      - "${SEED_PORT:-8080}:8000"
+    volumes:
+      - seed-calculator-data:/data
+
+volumes:
+  seed-calculator-data:     # blir «seed-calculator_seed-calculator-data» på hosten

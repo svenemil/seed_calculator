@@ -278,3 +278,4 @@ document.querySelectorAll("[data-lang]").forEach((b) => b.addEventListener("clic
 
 applyLang();
 calculate();
+api("/api/config").then((c) => { $("#versjon").textContent = `v0.1.0-alpha · ${c.versjon.replace("Seed calculator ", "")}`; }).catch(() => {});

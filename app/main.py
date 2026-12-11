@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import asyncio
+import logging
+import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -12,6 +15,21 @@ from . import calc, db
 
 STATIC_DIR = Path(__file__).parent / "static"
 MAX_DAYS = 100_000
+VERSJON = "Seed calculator " + (os.environ.get("SEED_BYGG") or "egen bygging")
+LOGG_INTERVALL = 3600  # sekunder mellom hver versjonslinje i loggen
+
+
+class SkjulHelsesjekk(logging.Filter):
+    """Helsesjekken kommer hvert minutt og ville skjøvet versjonslinjen ut av Dockge-loggen."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        return "/api/health" not in record.getMessage()
+
+
+async def logg_versjon_jevnlig():
+    while True:
+        await asyncio.sleep(LOGG_INTERVALL)
+        print(f"Kjører ({VERSJON})", flush=True)
 
 
 class CalcInput(BaseModel):
@@ -28,8 +46,12 @@ class SavedInput(CalcInput):
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    logging.getLogger("uvicorn.access").addFilter(SkjulHelsesjekk())
     db.init()
+    print(f"Startet ({VERSJON}). Data: {db.DB_PATH}", flush=True)
+    oppgave = asyncio.create_task(logg_versjon_jevnlig())
     yield
+    oppgave.cancel()
 
 
 app = FastAPI(title="Seed calculator", version="0.1.0-alpha", lifespan=lifespan)
@@ -37,7 +59,7 @@ app = FastAPI(title="Seed calculator", version="0.1.0-alpha", lifespan=lifespan)
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok"}
+    return {"status": "ok", "versjon": VERSJON}
 
 
 @app.get("/api/config")
@@ -46,6 +68,7 @@ def config():
         "seconds_per_day": calc.SECONDS_PER_DAY,
         "four_powers_factors": calc.FOUR_POWERS_FACTORS,
         "max_days": MAX_DAYS,
+        "versjon": VERSJON,
     }
 
 
