@@ -1,0 +1,58 @@
+# - Enhetstester og bygging: på hver PR og ved endringer i main. Raskt. Påkrevd før merge.
+# - Integrasjonstest: hele stacken bygget fra koden, som Dockge kjører den.
+#   PR-er, hver mandag og for hånd.
+name: Tester
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 4 * * 1"   # mandager 04.17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  enhetstester:
+    name: Enhetstester og bygging
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Installer avhengigheter
+        run: pip install -r requirements-dev.txt
+      - name: Enhetstester
+        run: python -m pytest -v test
+      - name: Sjekk at det ikke er hemmeligheter i koden
+        run: |
+          python3 test/sjekk_hemmeligheter.py selvtest
+          python3 test/sjekk_hemmeligheter.py repo
+      - name: Sjekk compose-filene
+        run: |
+          docker compose --env-file test/test.env config --quiet
+          docker compose --env-file test/test.env -f docker-compose.yml -f docker-compose.bygg.yml config --quiet
+      - name: Bygg bildet fra koden
+        run: docker compose --env-file test/test.env -f docker-compose.yml -f docker-compose.bygg.yml build
+      - name: Sjekk at det ikke er hemmeligheter i bildet
+        run: |
+          python3 test/sjekk_hemmeligheter.py bilde $(docker compose --env-file test/test.env \
+            -f docker-compose.yml -f docker-compose.bygg.yml config --images | grep '^ghcr.io/')
+
+  integrasjon:
+    name: Integrasjonstest
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Installer avhengigheter
+        run: pip install -r requirements-dev.txt
+      - name: Integrasjonstest
+        run: ./test/integrasjon.sh
