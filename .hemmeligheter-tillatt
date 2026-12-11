@@ -1,0 +1,2 @@
+test/test.env                 # bare testport og versjon, ingen hemmeligheter; brukes av integrasjonstesten
+test/sjekk_hemmeligheter.py   # skriptets egne selvtest-eksempler (falske nøkler, e-post og passord)
